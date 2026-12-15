@@ -1,4 +1,4 @@
-# Glorp OS 2.3
+# Glorp OS 2.4
 
 A launcher and app catalog for CC: Tweaked computers and pockets. Glorp checks for signed public releases over HTTPS. Installed apps keep working when the update service is unreachable.
 
@@ -24,14 +24,23 @@ glorp
 | 1–4 | Open Glorper, Stacks, Notes or Help |
 | / | Search by name or description |
 | I | Switch between all and installed apps |
-| U | Check for updates |
+| S | Choose Sky, Forest or Night, rename this device or change check frequency |
+| M | Manage apps, pin favorites or uninstall while keeping local data |
+| P | Pin or unpin the selected app |
+| D | Inspect the computer ID, label, storage and peripherals |
+| V | See release notes, local activation history and the last update check |
+| U | Check for updates now |
 | Q | Exit to the shell |
 
 Glorper saves a shopping list. Lists and notes are local to the device and visible to anyone using it. The public app does not place orders.
 
 ## Updates
 
-Computers and pockets now check GitHub over HTTPS. Existing 2.2 devices can switch with one final hub update. A running 2.2 hub can import [glorp.release](https://raw.githubusercontent.com/Kerrryu/glorp-os/main/glorp.release) with **U**. Clients need to reach that hub once. Refresh the server data pack too so new computers start with HTTPS.
+Pin your favorite apps, switch themes, rename a device and check storage or peripherals. The new Update Center shows the latest check and local version history.
+
+**Already on 2.3?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.4 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts when the device first runs 2.4.
+
+A running 2.2 hub can import [glorp.release](https://raw.githubusercontent.com/Kerrryu/glorp-os/main/glorp.release) with **U**. Clients need to reach that hub once. Refresh the server data pack too so new computers start with HTTPS.
 
 The launcher checks shortly after opening and approximately every five minutes while idle. The server must permit HTTPS to `raw.githubusercontent.com`. An explicit local source override takes priority. A device set to Rednet can switch back with `glorp source cloud` after upgrade and operator authentication.
 

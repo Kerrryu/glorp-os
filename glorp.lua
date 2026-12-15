@@ -1,6 +1,6 @@
 -- Glorp 2. Stable verifier and local recovery. No raw code from modems or HTTP.
-local seed=[========[5ac8944460e908c091fd82ee331b42197b42597e9832c194ef98801784519d850b131a6dcfa6560e39b1103387dde55c7f368c8770649d349051bbb8415001a2d31799d240bc1a9351b50f4ae53f0e932f502ec93254195e9a9438108d8a4b0a62e35d0790ced320d64aa8e967f0f53a1fe7e4a1388d67f25dad2e4824469cc95f764a6122bd47467de04889eb7facf9fe5e7c09844d021d37ff2604756f816fcfac27a4e3fef5f97e009c705736dfce8ed6cb73cc66e2d287909d69c133be62cb47fa0dda6b0ba2059e17feffe2d8c660abb617887ecb59e8f2d63ff6da0b745ad04db367621e77cde23b05e2246d029ec7f40ab5298b02b2cf9f8d33976ac7
-GLORP2 os 3
+local seed=[========[5df2da8c581ae096f80166e2fed98258eb8df4fecd66d3c83091e3ecbfc7e5b1c6eaf645f10ebfae40f6caf7ed0645b58ed7b217cee7f7bd1a87b7f91c37a1a87e089b55d5eb163dc618306d0d633aa1bb3bad75104bcb36a65aaf11df453e51842308c35c7c8ce433de6ef032940d913cd60b3cf5f78ea6f95ec18dbec41687addaf2090dc238ad95f5d102593b0ca97f5bc072a3239465f2f3593af834d0b529f769019f88e1cd4bdcf1e60f59cda8067186a13af6fe63a62d491456f07cbd3ec6eb6ce76938a605466c7564f0980c84ed001d171b3df9a958e463157a29e8df01088c8347c82b4326c20d4ca408f4ec7416bdb5eced0705643d0de8e1b155
+GLORP2 os 4
 local api,cmd,name,extra=...
 local c=colors
 local W,H=term.getSize()
@@ -253,8 +253,8 @@ end
 local function guide()
   header("Help   /   Glorp OS","Your shortcuts")
   for i,s in ipairs({
-    "/   Search apps","1-4 Open a tile","I   My apps / All","U   Check updates","A   Staff access","Q   Return to shell",
-    "","Tap a tile to install","and open it locally.","Notes and lists stay","on this device."
+    "/   Search apps","1-4 Open a tile","I   My apps / All","P   Pin selected app","M   Manage apps","S   Settings",
+    "D   System info","V   Update center","U   Check now","A   Staff access","Q   Return to shell","","Clock uses game time"
   }) do band(i+4,s,ink,paper) end
   band(H," Q  Back",paper,blue)
   repeat local e,k,x,y=os.pullEvent() until (e=="char" and k=="q") or (e=="mouse_click" and y==H)
@@ -370,22 +370,273 @@ local function admin()
 end
 local function enabled(a)return api.read("installed-"..a.id)=="1" end
 local function install(a)api.write("installed-"..a.id,"1") end
+-- All device preferences live alongside the original Glorp 2 data.
+local themes={
+  {"Sky",0x182742,0xffffff,0xf0f5fc,0x195bc5,0x435673,0xd8e8ff,0xbc3342,0x087455,0xa55600},
+  {"Forest",0x13332c,0xffffff,0xe8f5ee,0x096353,0x395e50,0xc0ebda,0xad394a,0x355ea1,0x99521b},
+  {"Night",0xe9f0ff,0x18233a,0x101827,0x93c5ff,0xb8cce4,0x254366,0xffa6ad,0x70e3bc,0xffcc87}
+}
+local shade=tonumber(api.read("theme")) or 1
+if not themes[shade] then shade=1 end
+local function applyTheme()
+  if not color or not term.setPaletteColor then return end
+  local row=themes[shade]
+  for i,key in ipairs({ink,paper,canvas,blue,gray,c.lightBlue,c.red,c.green,c.orange}) do
+    term.setPaletteColor(key,row[i+1])
+  end
+end
+local function device()
+  return os.getComputerLabel() or ((pocket and "Pocket" or turtle and "Turtle" or "PC").." #"..os.getComputerID())
+end
+local function clock()
+  local minute=math.floor(os.time("ingame")*60)%1440
+  return ("%02d:%02d"):format(math.floor(minute/60),minute%60)
+end
+local function timestamp()
+  return os.date("!%m/%d %H:%M",math.floor(os.epoch("utc")/1000))
+end
+local function sourceName()
+  local addr=address()
+  return addr=="" and "Rednet" or addr==defaultSource and "GitHub" or "HTTPS"
+end
+local function interval()
+  local n=tonumber(api.read("minutes"))
+  return (n==5 or n==15 or n==30) and n or (address()=="" and 2 or 5)
+end
+local function pace()
+  return mode()=="paused" and "Paused" or interval().." min"
+end
+local function history()
+  local rows={}
+  for line in (api.read("versions") or ""):gmatch("[^\n]+") do
+    if #rows<6 then rows[#rows+1]=line end
+  end
+  return rows
+end
+local function recordBoot()
+  if api.rescue then return end
+  local rows=history()
+  local id="2."..api.version
+  if not rows[1] or rows[1]:match("^(%d+%.%d+) ")~=id then
+    table.insert(rows,1,id.."   "..timestamp())
+    rows[7]=nil
+    api.write("versions",table.concat(rows,"\n"))
+    return api.version~=api.rom
+  end
+end
+-- A full disk should never prevent launching a verified image.
+local recorded,changedBuild=pcall(recordBoot)
+local function checked(s)
+  local result=s=="reload" and "Updated" or s
+  pcall(api.write,"last-check",timestamp().." UTC\n"..sourceName().." / "..result)
+  return s
+end
+local function checkNow()
+  header("Update center","Checking "..sourceName().."...")
+  return checked(sync())
+end
+local function pinned(a)return enabled(a) and api.read("pin-"..a.id)=="1" end
+local function togglePin(a)
+  local old=pinned(a)
+  if not old then install(a) end
+  api.write("pin-"..a.id,old and "0" or "1")
+  return a.title..(old and " unpinned" or " pinned")
+end
+local function uninstall(a)
+  api.write("pin-"..a.id,"0")
+  api.write("installed-"..a.id,"0")
+  return a.title.." removed"
+end
+local function action(map)
+  while true do
+    local ev,k,x,y=os.pullEvent()
+    if ev=="char" then return k:lower() end
+    if ev=="mouse_click" and k==1 then
+      if y==H then return "q" end
+      if map[y] then return map[y] end
+    end
+  end
+end
+local function option(map,y,k,s,marked)
+  map[y]=k
+  at(2,y," "..k:upper().."  "..s,marked and blue or ink,marked and c.lightBlue or paper,W-2)
+end
+local function back()
+  band(H," Q  Back",paper,blue)
+end
+local function manage()
+  local detail,notice=nil,nil
+  while true do
+    local map={}
+    if detail then
+      local a=detail
+      header("Apps  /  "..a.title,a.note)
+      option(map,5,"o",enabled(a) and "Open" or "Get and open",true)
+      option(map,7,"p",pinned(a) and "Unpin" or "Pin to front")
+      if enabled(a) then option(map,9,"x","Uninstall") else option(map,9,"i","Install") end
+      band(12,"Your data stays here",gray)
+      band(13,"after uninstalling.",gray)
+      if notice then band(H-2,notice,blue) end
+      back()
+      local k=action(map)
+      if k=="q" then detail,notice=nil,nil
+      elseif k=="p" then notice=togglePin(a)
+      elseif k=="i" and not enabled(a) then install(a);notice="Installed"
+      elseif k=="x" and enabled(a) then notice=uninstall(a)
+      elseif k=="o" then install(a);a.run() end
+    else
+      header("App manager","Choose an app")
+      for i,a in ipairs(apps) do
+        local state=pinned(a) and "Pinned" or enabled(a) and "Installed" or "Get"
+        option(map,3+i*2,tostring(i),("%-9s%s"):format(a.title,state),pinned(a))
+      end
+      band(14,"* Pinned apps show first",gray)
+      back()
+      local k=action(map)
+      if k=="q" then return end
+      detail=apps[tonumber(k)]
+    end
+  end
+end
+local function systemInfo()
+  local page=1
+  while true do
+    local list=peripheral.getNames()
+    table.sort(list)
+    local cap=H-12
+    local pages=math.max(1,math.ceil(#list/cap))
+    page=math.max(1,math.min(page,pages))
+    header("System  /  #"..os.getComputerID(),device())
+    band(4,"OS 2."..api.version.."  /  Base 2."..api.rom,ink,paper)
+    band(5,(pocket and "Pocket" or turtle and "Turtle" or "Computer").."  "..W.."x"..H..(color and " Color" or " Mono"),ink,paper)
+    local free,total=fs.getFreeSpace("/"),fs.getCapacity("/")
+    if type(free)=="number" and type(total)=="number" and total>0 then
+      local used=math.max(0,total-free)
+      local n=math.floor((W-2)*math.min(1,used/total)+0.5)
+      band(7,math.ceil(used/1024).." / "..math.ceil(total/1024).." KiB used",gray)
+      at(2,8,"",ink,paper,W-2)
+      if n>0 then at(2,8,"",paper,blue,n) end
+    else band(7,"Free / "..tostring(free),gray) end
+    band(10,"Peripherals "..#list.."   "..page.."/"..pages,blue)
+    for i=1,cap do
+      local s=list[(page-1)*cap+i]
+      if s then
+        local typ=peripheral.getType(s) or "detached"
+        band(i+10,s.."  "..typ,ink,paper)
+      end
+    end
+    if #list==0 then band(11,"None attached",gray) end
+    band(H-1," [ Prev   ] Next   R",blue,paper)
+    back()
+    local e,k,x,y=os.pullEvent()
+    if e=="mouse_click" then
+      e,k="char",y==H and "q" or y==H-1 and (x<10 and "[" or x<20 and "]" or "r") or ""
+    end
+    if e=="char" then
+      if k=="q" then return elseif k=="[" then page=page-1 elseif k=="]" then page=page+1 end
+    end
+  end
+end
+local function updates()
+  local tab="overview"
+  while true do
+    local map={}
+    if tab=="overview" then
+      header("Update center","Running 2."..api.version.."  Base 2."..api.rom)
+      band(5,sourceName().."  /  "..pace(),ink,paper)
+      local when,result=(api.read("last-check") or ""):match("^([^\n]+)\n(.+)$")
+      band(6,result or "No check recorded",blue,paper)
+      band(7,when or "Use U to check",gray,paper)
+      option(map,9,"u","Check now",true)
+      option(map,11,"n","Release notes")
+      option(map,13,"h","Device history")
+      if api.rescue then band(15,"Recovery session",c.red)
+      else band(15,"Signed release",c.green) end
+    elseif tab=="history" then
+      header("Device history","Build   First run (UTC)")
+      for i,r in ipairs(history()) do band(3+i*2,r,i==1 and blue or ink,paper) end
+      band(H-2,"Last six activations",gray)
+    else
+      header("Release notes","Glorp OS 2."..api.version)
+      for i,s in ipairs({"S  Settings","   Sky, Forest, Night","   Name this device","   Adjust check timing","","M  Manage apps","   Pin or uninstall","","V  Update center","   Notes and history","D  System info"}) do band(4+i,s,ink,paper) end
+    end
+    back()
+    local k=action(map)
+    if k=="q" then if tab=="overview" then return end;tab="overview"
+    elseif k=="h" then tab="history"
+    elseif k=="n" then tab="notes"
+    elseif k=="u" then
+      local s=checkNow()
+      if s=="reload" then return s end
+      tab="overview"
+    end
+  end
+end
+local function settingsPanel()
+  local notice
+  while true do
+    local map={}
+    header("Settings",device())
+    option(map,5,"t","Theme / "..(color and themes[shade][1] or "Mono"),true)
+    option(map,7,"d","Device name")
+    option(map,9,"i","System info")
+    option(map,11,"f","Checks / "..pace())
+    option(map,13,"v","Update center")
+    option(map,15,"m","App manager")
+    if notice then band(H-2,notice,blue) end
+    back()
+    local k=action(map)
+    notice=nil
+    if k=="q" then return
+    elseif k=="t" then
+      if color then shade=shade%#themes+1;api.write("theme",tostring(shade));applyTheme()
+      else notice="Monochrome display" end
+    elseif k=="i" then systemInfo()
+    elseif k=="v" then local s=updates();if s then return s end
+    elseif k=="m" then manage()
+    elseif k=="d" or k=="f" then
+      if getStaff() and not authorize() then notice="Locked"
+      elseif k=="f" then
+        if mode()=="paused" then notice="Paused by staff"
+        else
+          local value=interval()
+          api.write("minutes",tostring(value==5 and 15 or value==15 and 30 or 5))
+          notice="Check interval saved"
+        end
+      else
+        local s=prompt("Device name","1-20 chars, blank exits")
+        if s~="" then
+          if #s>20 or s:find("[%c]") or not s:find("%S") then notice="Invalid name"
+          else os.setComputerLabel(s);notice="Device renamed" end
+        end
+      end
+    end
+  end
+end
+
+local bar=small and {{1,"S Set","s"},{7,"M Apps","m"},{14,"V Log","v"},{20,"U","u"},{23,"Q","q"}}
+  or {{2,"S Settings","s"},{14,"M Apps","m"},{22,"V Updates","v"},{33,"U Sync","u"},{42,"Q Shell","q"}}
 local function home(only)
   local query,page,selected="",1,1
-  local status=api.rescue and "Recovery" or mode()=="paused" and "Paused" or "Ready"
+  local status=api.rescue and "Recovery" or mode()=="paused" and "Paused" or recorded and changedBuild and "Updated to 2."..api.version or sourceName().." / "..pace()
   local delay=1+os.getComputerID()%5
   local timer,pending=os.startTimer(delay),nil
+  local tick=os.startTimer(1)
   local nextCheck=os.clock()+delay
   local function schedule()
-    nextCheck=os.clock()+(address()=="" and 120 or 300)+os.getComputerID()%17
+    nextCheck=os.clock()+interval()*60+os.getComputerID()%17
     os.cancelTimer(timer);timer=os.startTimer(nextCheck-os.clock())
   end
   local function draw()
     clear()
-    local t={}
+    local t,normal={},{}
     for _,a in ipairs(apps) do
-      if (not only or enabled(a)) and (a.title.." "..a.note.." "..a.id):lower():find(query,1,true) then t[#t+1]=a end
+      if (not only or enabled(a)) and (a.title.." "..a.note.." "..a.id):lower():find(query,1,true) then
+        local list=pinned(a) and t or normal
+        list[#list+1]=a
+      end
     end
+    for _,a in ipairs(normal) do t[#t+1]=a end
     local pages=math.max(1,math.ceil(#t/4))
     page=math.min(page,pages)
     local visible={}
@@ -393,10 +644,13 @@ local function home(only)
     selected=math.max(1,math.min(#visible,selected))
     band(1,"",ink,paper)
     for i,col in ipairs({blue,c.red,c.orange,blue,c.green}) do at(i+1,1,("Glorp"):sub(i,i),col,paper) end
-    at(8,1,"OS 2."..api.version,gray,paper,W-17)
-    at(W-9,1," A  Staff ",blue,c.lightBlue)
+    at(8,1,(small and "" or "OS ").."2."..api.version,gray,paper,small and 4 or 8)
+    if not small then at(17,1,device(),gray,paper,W-34) end
+    at(W-14,1,clock(),ink,paper)
+    at(W-8,1," A Staff ",blue,c.lightBlue)
     at(2,3,query=="" and " /  Search apps" or " /  "..query,query=="" and gray or ink,paper,W-2)
     at(2,5,only and " I  My apps " or " I  All apps ",paper,blue)
+    if pages==1 then at(W-9,5," D Device",blue,canvas) end
     if pages>1 then at(W-10,5,"[ "..page.."/"..pages.." ]",ink,paper) end
     if #visible==0 then
       band(8,only and "No installed matches" or "No matches",gray)
@@ -410,14 +664,14 @@ local function home(only)
       local label=enabled(a) and "Open" or "Get"
       for j=0,(small and 1 or 3) do at(x,y+j,"",ink,b,width) end
       at(x,y," "..a.icon.." ",paper,a.tint)
-      at(x+4,y,(i==selected and ">" or " ")..i.." "..a.title,ink,b)
+      at(x+3,y,(i==selected and ">" or " ")..i.." "..a.title..(pinned(a) and "*" or ""),ink,b)
       at(x+width-5,y,label,blue,b)
       at(x+(small and 4 or 2),y+(small and 1 or 2),a.note,gray,b)
     end
-    if not small then band(H-2," Select a tile or press 1-4       Enter to open",gray) end
+    if not small then band(H-2," 1-4 Open    P Pin / unpin    Arrows + Enter",gray) end
     band(H-1," "..status,gray)
-    band(H," U  Update",paper,blue)
-    at(W-9,H," Q  Shell ",paper,blue)
+    band(H,"",paper,blue)
+    for _,v in ipairs(bar) do at(v[1],H,v[2],paper,blue) end
     return visible,pages
   end
   local function run(fn)
@@ -430,24 +684,34 @@ local function home(only)
   end
   while true do
     local visible,pages=draw()
-    local e,k,x,y=os.pullEvent()
+    local e,k,x,y
+    repeat
+      e,k,x,y=os.pullEvent()
+      if e=="timer" and k==tick then
+        at(W-14,1,clock(),ink,paper)
+        tick=os.startTimer(1)
+      end
+    until e=="char" or e=="key" or e=="mouse_click" or
+      (e=="timer" and (k==timer or k==pending)) or
+      (e=="rednet_message" and pending and y==channel..".reply")
     local result
+    local refresh=e=="timer" and k==timer or e=="rednet_message" and pending
     if e=="timer" and k==timer then
       schedule()
       if mode()=="auto" and not api.rescue then
-        if address()~="" then result=run(sync)
+        if address()~="" then result=run(function()return checked(sync())end)
         elseif network() then
           rednet.broadcast(api.version,channel..".get");pending=os.startTimer(4);status="Checking hub..."
-        else status="Offline / local apps" end
+        else status=checked("Offline / local apps") end
       end
     elseif e=="timer" and k==pending then
-      pending=nil;status="Hub offline / local apps"
+      pending=nil;status=checked("Hub offline / local apps")
     elseif e=="rednet_message" and y==channel..".reply" and pending then
       os.cancelTimer(pending)
       pending=nil
-      if type(x)=="string" then result=run(function()return accept(x) end)
-      elseif x==api.version then status="Up to date"
-      else status="Check hub version" end
+      if type(x)=="string" then result=run(function()return checked(accept(x)) end)
+      elseif x==api.version then status=checked("Up to date")
+      else status=checked("Check hub version") end
     elseif e=="key" then
       local step=small and 1 or 2
       if k==keys.enter then e,k="char",tostring(selected)
@@ -457,11 +721,14 @@ local function home(only)
       elseif k==keys.down then selected=selected+step end
     elseif e=="mouse_click" then
       e,k="char",""
-      if y==1 and x>=W-9 then k="a"
+      if y==1 and x>=W-8 then k="a"
+      elseif y==1 then k="d"
       elseif y==3 then k="/"
       elseif y==5 and x<16 then k="i"
       elseif y==5 and pages>1 then k=x<W-6 and "[" or "]"
-      elseif y==H then k=x>=W-9 and "q" or "u"
+      elseif y==5 and x>=W-9 then k="d"
+      elseif y==H then
+        for _,v in ipairs(bar) do if x>=v[1] and x<v[1]+#v[2] then k=v[3] end end
       elseif y>=7 and y<=(small and 17 or 15) and x>=2 and x<W then
         if small and (y-7)%3<2 then k=tostring(math.floor((y-7)/3)+1)
         elseif not small and (y-7)%5<4 and x~=26 then k=tostring(math.floor((y-7)/5)*2+(x>26 and 2 or 1)) end
@@ -470,12 +737,22 @@ local function home(only)
     if e=="char" then
       k=k:lower()
       if pending then os.cancelTimer(pending);pending=nil;status="Ready" end
-      if k=="q" then return
+      if k=="q" then os.cancelTimer(timer);os.cancelTimer(tick);return
       elseif k=="[" then page=math.max(1,page-1)
       elseif k=="]" then page=math.min(pages,page+1)
       elseif k=="/" then query=prompt("Search","Blank shows all"):lower();selected,page=1,1
       elseif k=="i" then only=not only and #visible>0;query="";page=1;selected=1
-      elseif k=="u" then schedule();result=run(sync)
+      elseif k=="u" then schedule();result=run(checkNow)
+      elseif k=="v" then result=run(updates)
+      elseif k=="d" then result=run(systemInfo)
+      elseif k=="s" then
+        local old=interval()
+        result=run(settingsPanel)
+        if old~=interval() then schedule();status="Checks / "..pace() end
+      elseif k=="m" then result=run(manage);selected=1
+      elseif k=="p" and visible[selected] then
+        local a=visible[selected]
+        result=run(function()return togglePin(a)end);selected=1
       elseif k=="a" then pending=nil;result=run(admin)
       elseif visible[tonumber(k)] then
         selected=tonumber(k)
@@ -483,7 +760,8 @@ local function home(only)
         result=run(function()install(a);a.run()end)
       end
     end
-    if result then return result end
+    if result then os.cancelTimer(timer);os.cancelTimer(tick);return result end
+    if e=="char" or refresh then os.cancelTimer(tick);tick=os.startTimer(1) end
     -- API calls and other screens may have consumed the launcher's timer.
     if e=="char" then
       os.cancelTimer(timer);timer=os.startTimer(math.max(2,nextCheck-os.clock()))
@@ -496,7 +774,11 @@ local function dispatch()
   if cmd=="list" then for _,a in ipairs(apps) do print(a.id.." / "..a.title) end;return end
   if cmd=="version" then print("Glorp OS 2."..api.version.." / base 2."..api.rom);return end
   if cmd=="enroll" then return enroll() end
-  if cmd=="sync" or cmd=="update" then return sync() end
+  if cmd=="sync" or cmd=="update" then return checked(sync()) end
+  if cmd=="settings" then return settingsPanel() or "Settings closed" end
+  if cmd=="info" then return systemInfo() or "System info closed" end
+  if cmd=="updates" then return updates() or "Update center closed" end
+  if cmd=="apps" then return manage() or "App manager closed" end
   if cmd=="admin" then return admin() end
   if cmd=="serve" and api.rehosting then return host() end
   if cmd=="run" and name=="hub" and api.read("boot")=="hub" and getStaff() then return host() end
@@ -526,6 +808,7 @@ local function dispatch()
   print("glorp run NAME | sync")
   print("glorp version | rescue")
 end
+applyTheme()
 local result=dispatch()
 if result=="reload" or result=="rehost" then return result end
 if cmd~="list" and cmd~="version" and extra~="check" and (result or not cmd or cmd=="home" or cmd=="catalog" or cmd=="admin" or cmd=="installed" or cmd=="host" or cmd=="serve" or cmd=="run") then

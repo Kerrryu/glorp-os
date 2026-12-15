@@ -1,5 +1,22 @@
 [
   {
+    "version": "2.4",
+    "notes": "Pin your favorite apps, switch themes, rename a device and check storage or peripherals. The new Update Center shows the latest check and local version history.",
+    "highlights": [
+      "S  Settings",
+      "   Sky, Forest, Night",
+      "   Name this device",
+      "   Adjust check timing",
+      "",
+      "M  Manage apps",
+      "   Pin or uninstall",
+      "",
+      "V  Update center",
+      "   Notes and history",
+      "D  System info"
+    ]
+  },
+  {
     "version": "2.3",
     "notes": "Computers and pockets now check GitHub over HTTPS. Existing 2.2 devices can switch with one final hub update."
   },
