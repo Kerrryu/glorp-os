@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.5",
+    "notes": "Glorper now connects to a staffed pickup desk. Check stock, request a free lot and track its status. The shopping list stays on your device.",
+    "highlights": [
+      "Glorper / Pickup 01",
+      "C  Connect by Core ID",
+      "1-7  Choose a lot",
+      "Y  Send request",
+      "R  Refresh status",
+      "L  Local shopping list",
+      "",
+      "Both ends need modems.",
+      "Staff approve each lot.",
+      "Collect at the desk."
+    ]
+  },
+  {
     "version": "2.4",
     "notes": "Pin your favorite apps, switch themes, rename a device and check storage or peripherals. The new Update Center shows the latest check and local version history.",
     "highlights": [

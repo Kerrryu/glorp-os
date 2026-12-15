@@ -1,4 +1,4 @@
-# Glorp OS 2.4
+# Glorp OS 2.5
 
 A launcher and app catalog for CC: Tweaked computers and pockets. Glorp checks for signed public releases over HTTPS. Installed apps keep working when the update service is unreachable.
 
@@ -32,13 +32,20 @@ glorp
 | U | Check for updates now |
 | Q | Exit to the shell |
 
-Glorper saves a shopping list. Lists and notes are local to the device and visible to anyone using it. The public app does not place orders.
+## Glorper · Pickup 01
+
+1. Open **Glorper**, press **C** and enter the computer ID shown at the staffed desk. Both computers need a modem with a working Rednet path. This is separate from the HTTPS updater.
+2. Choose **1–7** to review a single free lot. Press **Y** to request it or **N** to go back. Stock is the physical count. Free lots exclude queued requests and partial stacks.
+3. Check the order number and state. The screen refreshes about every 12 seconds. Use **R** to check immediately. If a request times out, refresh before trying again.
+4. When the order is **Ready**, collect it with staff at Pickup 01. **Done** means the chest emptied. The system cannot verify who collected the items.
+
+The desk accepts up to eight active requests with one per computer. Device IDs and Rednet messages are unverified. The desk requires a separate operator package, local approval and physical access controls. No funds are charged. Press **L** to use the original local shopping list. Lists, order status and notes are visible to anyone using that computer.
 
 ## Updates
 
-Pin your favorite apps, switch themes, rename a device and check storage or peripherals. The new Update Center shows the latest check and local version history.
+Glorper now connects to a staffed pickup desk. Check stock, request a free lot and track its status. The shopping list stays on your device.
 
-**Already on 2.3?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.4 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts when the device first runs 2.4.
+**Already on 2.3 or 2.4?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.5 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts with the first run of version 2.4 or later.
 
 A running 2.2 hub can import [glorp.release](https://raw.githubusercontent.com/Kerrryu/glorp-os/main/glorp.release) with **U**. Clients need to reach that hub once. Refresh the server data pack too so new computers start with HTTPS.
 
