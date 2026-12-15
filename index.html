@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glorp OS 2.3 · CC: Tweaked</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f9fe;color:#182742;font:17px/1.55 system-ui,sans-serif}header,main,footer{max-width:1210px;margin:auto;padding:0 5%}
+header,nav,footer,.switch{display:flex;align-items:center;justify-content:space-between;gap:20px}header{height:92px}.brand{font-size:26px;font-weight:750;letter-spacing:-1.3px}b{color:#195bc5}b:nth-child(2){color:#bc3342}b:nth-child(3){color:#a55600}b:nth-child(5){color:#087455}
+a{color:#195bc5;text-underline-offset:4px}header a,footer a,.btn,.switch label{font-size:15px;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:39% 57%;justify-content:space-between;align-items:center;min-height:480px;padding:50px 0 70px}
+h1{font-size:clamp(44px,5.8vw,74px);letter-spacing:-.065em;line-height:1.04;margin:20px 0}h2{font-size:32px;letter-spacing:-1px;margin:0}h3{margin:0;font-size:21px}
+p{color:#465777}small{color:#087455;font-weight:650}.btn{padding:14px 20px;display:inline-block;border-radius:30px;background:#195bc5;color:white;margin:10px 0 16px}
+figure{margin:0;background:#e1ecff;padding:24px 6%;border-radius:28px;text-align:center}
+pre{font:600 clamp(8px,.935vw,11.3px)/1.42 Consolas,"Courier New",monospace;display:table;margin:0 auto;background:#182742;border:1.3em solid #182742;border-radius:1.8em;box-shadow:0 14px 24px #10377725;text-align:left}
+.switch{justify-content:center;padding-bottom:20px;gap:3px}.switch label{padding:7px 15px;border-radius:30px;color:#345480;cursor:pointer}input{position:absolute;opacity:0}
+#pc:checked~.switch label:first-child,#pocket:checked~.switch label:last-child{background:white;color:#195bc5}
+#pc:focus-visible~.switch label:first-child,#pocket:focus-visible~.switch label:last-child{outline:2px solid blue}
+#pc:checked~.pocket,#pocket:checked~.pc{display:none}figcaption{font-size:13px;margin-top:22px;color:#465777}
+section{padding:30px 0 50px}ol{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;padding:0;gap:14px}
+li{background:#fff;padding:24px 24px 12px;border-radius:18px;border:1px solid #e2eaf5}li p{font-size:16px}code{font-size:.94em;color:#195bc5;overflow-wrap:anywhere}
+footer{border-top:1px solid #d2dfee;padding-top:24px;padding-bottom:32px;flex-wrap:wrap}details{margin-top:18px}summary{cursor:pointer;color:#195bc5;font-weight:600}
+@media(max-width:800px){.hero,ol{grid-template-columns:1fr;gap:20px}.hero{padding:20px 0}pre{font-size:min(2.28vw,15px)}header a,footer a{font-size:14px}header,nav{gap:12px}figure{padding:20px 2%}header{height:72px}}
+</style>
+<header><div class="brand"><b>G</b><b>l</b><b>o</b><b>r</b><b>p</b> OS</div><nav><a href="#install">Install</a><a href="https://github.com/Kerrryu/glorp-os">GitHub ↗</a></nav></header>
+<main><div class="hero"><div><small>● &nbsp; Stable 2.3 &nbsp; / &nbsp; CC: Tweaked</small>
+<h1>Your apps,<br>in game.</h1><p>Plan a shopping trip, count stacks or leave a note for the next shift. Glorp runs on computers and pockets, with signed updates over HTTPS.</p>
+<a class="btn" href="./Glorp-OS-26.1.2.zip" download>Download data pack ↓</a><br><a href="./glorp.lua" download>Get the standalone Lua file</a></div>
+<figure><input type="radio" name="screen" id="pc" checked><input type="radio" name="screen" id="pocket"><div class="switch"><label for="pc">Computer</label><label for="pocket">Pocket</label></div>
+<div class="pc"><pre><span style="color:#182742;background:#ffffff"> </span><span style="color:#195bc5;background:#ffffff">G</span><span style="color:#bc3342;background:#ffffff">l</span><span style="color:#a55600;background:#ffffff">o</span><span style="color:#195bc5;background:#ffffff">r</span><span style="color:#087455;background:#ffffff">p</span><span style="color:#182742;background:#ffffff"> </span><span style="color:#435673;background:#ffffff">OS 2.3                            </span><span style="color:#195bc5;background:#d8e8ff"> A  Staff </span>
+<span style="color:#182742;background:#f0f5fc">                                                   </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#435673;background:#ffffff"> /  Search apps                                  </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                                                   </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#195bc5"> I  All apps </span><span style="color:#182742;background:#f0f5fc">                                     </span>
+<span style="color:#182742;background:#f0f5fc">                                                   </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#195bc5"> G </span><span style="color:#182742;background:#d8e8ff"> &gt;1 Glorper     </span><span style="color:#195bc5;background:#d8e8ff">Open</span><span style="color:#182742;background:#d8e8ff"> </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#087455"> # </span><span style="color:#182742;background:#ffffff">  2 Stacks      </span><span style="color:#195bc5;background:#ffffff">Open</span><span style="color:#182742;background:#ffffff"> </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#d8e8ff">                        </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">                        </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#d8e8ff">  </span><span style="color:#435673;background:#d8e8ff">Shopping list</span><span style="color:#182742;background:#d8e8ff">         </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">  </span><span style="color:#435673;background:#ffffff">Item calculator</span><span style="color:#182742;background:#ffffff">       </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#d8e8ff">                        </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">                        </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                                                   </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#bc3342"> + </span><span style="color:#182742;background:#ffffff">  3 Notes       </span><span style="color:#195bc5;background:#ffffff">Open</span><span style="color:#182742;background:#ffffff"> </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#a55600"> ? </span><span style="color:#182742;background:#ffffff">  4 Help        </span><span style="color:#195bc5;background:#ffffff">Open</span><span style="color:#182742;background:#ffffff"> </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">                        </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">                        </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">  </span><span style="color:#435673;background:#ffffff">Shared scratchpad</span><span style="color:#182742;background:#ffffff">     </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">  </span><span style="color:#435673;background:#ffffff">Quick start</span><span style="color:#182742;background:#ffffff">           </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">                        </span><span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">                        </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                                                   </span>
+<span style="color:#435673;background:#f0f5fc">  Select a tile or press 1-4       Enter to open   </span>
+<span style="color:#435673;background:#f0f5fc">  Ready                                            </span>
+<span style="color:#ffffff;background:#195bc5">  U  Update                               Q  Shell </span></pre></div><div class="pocket"><pre><span style="color:#182742;background:#ffffff"> </span><span style="color:#195bc5;background:#ffffff">G</span><span style="color:#bc3342;background:#ffffff">l</span><span style="color:#a55600;background:#ffffff">o</span><span style="color:#195bc5;background:#ffffff">r</span><span style="color:#087455;background:#ffffff">p</span><span style="color:#182742;background:#ffffff"> </span><span style="color:#435673;background:#ffffff">OS 2.3   </span><span style="color:#195bc5;background:#d8e8ff"> A  Staff </span>
+<span style="color:#182742;background:#f0f5fc">                          </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#435673;background:#ffffff"> /  Search apps         </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                          </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#195bc5"> I  All apps </span><span style="color:#182742;background:#f0f5fc">            </span>
+<span style="color:#182742;background:#f0f5fc">                          </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#195bc5"> G </span><span style="color:#182742;background:#d8e8ff"> &gt;1 Glorper     </span><span style="color:#195bc5;background:#d8e8ff">Get</span><span style="color:#182742;background:#d8e8ff">  </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#d8e8ff">    </span><span style="color:#435673;background:#d8e8ff">Shopping list</span><span style="color:#182742;background:#d8e8ff">       </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                          </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#087455"> # </span><span style="color:#182742;background:#ffffff">  2 Stacks      </span><span style="color:#195bc5;background:#ffffff">Get</span><span style="color:#182742;background:#ffffff">  </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">    </span><span style="color:#435673;background:#ffffff">Item calculator</span><span style="color:#182742;background:#ffffff">     </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                          </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#bc3342"> + </span><span style="color:#182742;background:#ffffff">  3 Notes       </span><span style="color:#195bc5;background:#ffffff">Get</span><span style="color:#182742;background:#ffffff">  </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">    </span><span style="color:#435673;background:#ffffff">Shared scratchpad</span><span style="color:#182742;background:#ffffff">   </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                          </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#ffffff;background:#a55600"> ? </span><span style="color:#182742;background:#ffffff">  4 Help        </span><span style="color:#195bc5;background:#ffffff">Get</span><span style="color:#182742;background:#ffffff">  </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc"> </span><span style="color:#182742;background:#ffffff">    </span><span style="color:#435673;background:#ffffff">Quick start</span><span style="color:#182742;background:#ffffff">         </span><span style="color:#182742;background:#f0f5fc"> </span>
+<span style="color:#182742;background:#f0f5fc">                          </span>
+<span style="color:#435673;background:#f0f5fc">  Ready                   </span>
+<span style="color:#ffffff;background:#195bc5">  U  Update      Q  Shell </span></pre></div>
+<figcaption>Launcher preview · Glorp OS 2.3</figcaption></figure></div>
+<section id="install"><h2>Install on Minecraft 26.1.2</h2>
+<ol><li><h3>1 &nbsp; Add the pack</h3><p>Back up your world. Replace the old Glorp ZIP in <code>datapacks</code> and restart the server.</p></li>
+<li><h3>2 &nbsp; Launch Glorp</h3><p>Open a fresh computer or pocket. On a device with an existing startup script, run <code>/rom/programs/glorp.lua</code>.</p></li>
+<li><h3>3 &nbsp; Check for updates</h3><p>Press <strong>U</strong>. Look for “Up to date”. Allow HTTPS requests to <code>raw.githubusercontent.com</code> on the server.</p></li></ol>
+<details><summary>Upgrading from 2.2?</summary><p>Computers and pockets now check GitHub over HTTPS. Existing 2.2 devices can switch with one final hub update. Use <strong>U</strong> on the running hub to import <a href="glorp.release" download>glorp.release</a>. Leave it online for existing clients. Install the new pack for future devices.</p></details>
+<details><summary>Verify this release</summary><p>The Glorp loader checks each new release against its built-in public key. The SHA-256 digest of <code>glorp.release</code> is <code>be6ad3510c971d9ae683c6a91d83a8d1ac2bb5d27aab67fb8c597c0053b9736c</code>.</p></details></section></main>
+<footer><span>Glorp OS 2.3</span><nav><a href="manifest.json">Manifest</a><a href="changelog.json">Changelog</a></nav></footer>
+</html>

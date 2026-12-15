@@ -1,0 +1,10 @@
+[
+  {
+    "version": "2.3",
+    "notes": "Computers and pockets now check GitHub over HTTPS. Existing 2.2 devices can switch with one final hub update."
+  },
+  {
+    "version": "2.2",
+    "notes": "Added the desktop and pocket launchers, four bundled apps, signed updates and recovery."
+  }
+]
