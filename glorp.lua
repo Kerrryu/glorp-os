@@ -1,6 +1,6 @@
 -- Glorp 2. Stable verifier and local recovery. No raw code from modems or HTTP.
-local seed=[========[b6abf2ebe016265e35af36f91708f6f970ee00d8d67e623cefbc5dde2dbcde8f049d35f5237111db2a866c6b44010b0a195e0363fa6d16dcaa87cc981be9593f447e494c2e29c33e5858b5df08a60c7685127cb459afe2b55775eef3d9d38aa207c1dcdfc88d6bf8f5cf1b3ffb13eebff5e435fa4733d1fe58a95bbb23f02447697dee9891a01569f6a230a28af3f34f6c3903994279fae35e2a8417e93f8d400d8c8ebaf12ea1da89a8027d29b3247f161ccfefd76b37f3722425a8cbebcbc3efd2b018ecedf3a15b78deed1e43cd3fd49bc0c3fa8952ea30efb768f16dad542cb36bd3f3d0691f036de83c81ecbc8ea381fec091208a85b9fff589c4a08d48
-GLORP2 os 8
+local seed=[========[b8fd1a119348f17dcb43d0a24ee4eb9d3e8361e37f8d7ba68e22895541ce1dfe68fd3f112a049b7d9ed702a38a065f1ab89bbbcb075e4886ae26b4f76710658fd600c955de4589f198df9d3812216de1837eac8f4e2deea848e959d068002ad50fe9668cd6edf902c0773ad6ebf662bfbf480b9eddc935259f1216a40a9aee4fe5fa3c9db5b47c8f8a771924d98c14503b7264cae4edb1ca4e02eec20a07cbd32d1e5ca99f862ad83c0b0909cec21c137fc7f1bdf47d253627482f6f6738ad6d17adbc1fd9f40da92c59a447b66b9a90b1a1a560aa88a58d46c853a021356022e57163b745d32f6e668aea9f0957a487b74a2f43dc97242767e45ef77e085142
+GLORP2 os 9
 local api,cmd,name,extra=...
 local c=colors
 local W,H=term.getSize()
@@ -369,6 +369,7 @@ local function display(target)
   local function draw(d,wall)
     local w,h=d.getSize()
     local big=wall and w>=54 and h>=23
+    local wide=wall and w>=85 and h>=36
     local a,f,b={},{},{}
     for y=1,h do a[y]=(" "):rep(w);f[y]=ink:rep(w);b[y]=base:rep(w) end
     local function splice(s,x,v)return s:sub(1,x-1)..v..s:sub(x+#v) end
@@ -392,7 +393,9 @@ local function display(target)
     end
     local function numeral(x,y,n,col)
       local s=compact(n)
-      pixels(x,y,#s*3,3,function(u,v)
+      local scale=wide and #s<=4 and 2 or 1
+      pixels(x,y,#s*3*scale,3*scale,function(u,v)
+        u,v=math.floor(u/scale),math.floor(v/scale)
         if v==0 or v>7 or u%6==5 then return false end
         local i=math.floor(u/6)+1
         local bits=tonumber(glyphs[s:sub(i,i)]:sub(v*2-1,v*2),16)
@@ -449,9 +452,11 @@ local function display(target)
       if shelf then
         right(w-1,3,"PAGE "..shelf.page.." / "..shelf.pages,sky)
         put(2,5,"PRODUCT",dim);right(w-17,5,"LOT",dim);right(w-10,5,"UNITS",dim);right(w-2,5,"FREE",dim)
+        if wide then put(31,5,"STOCK  /  4 LOT TARGET",dim) end
         for i,v in ipairs(shelf.rows) do
-          local y=6+(i-1)*(h>=22 and 2 or 1)
-          box(2,y,w-2,1,card)
+          local y=wide and 8+(i-1)*4 or 6+(i-1)*(h>=22 and 2 or 1)
+          box(2,wide and y-1 or y,w-2,wide and 3 or 1,card)
+          if wide then bar(31,y,w-55,v.count,math.max(1,v.n)*4,v.make and gold or sky) end
           put(3,y,v.title:sub(1,w-24),ink);right(w-17,y,tostring(v.n),dim)
           right(w-10,y,compact(v.count),aqua)
           right(w-2,y,v.make and "MAKE" or compact(v.lots),v.lots>0 and mint or gold)
@@ -473,14 +478,46 @@ local function display(target)
       local n=math.floor((w-4)/3)
       local function cardAt(i,label,value,note,col)
         local x=2+i*(n+1)
-        box(x,3,n,5,card);put(x+1,3,label,col)
-        numeral(x+1,4,value,ink);put(x+1,7,note:sub(1,n-1),dim)
+        box(x,3,n,wide and 8 or 5,card);put(x+1,3,label,col)
+        numeral(x+1,4,value,ink);put(x+1,wide and 10 or 7,note:sub(1,n-1),dim)
       end
       cardAt(0,"IN STOCK",s.units,s.bins.." bins",aqua)
       cardAt(1,"OPEN ORDERS",s.open,s.ready.." ready",gold)
       cardAt(2,"COLLECTED",s.done,s.total.." placed",mint)
       local split=math.floor(w*0.59)
       local x=split+2
+      if wide then
+        box(2,12,split-1,10,card);box(x,12,w-x,10,card)
+        put(3,12,"STOCK LEVEL",aqua);right(split-1,12,"UNITS  /  10 MIN",dim)
+        chart(3,13,split-3,8,"units",aqua)
+        put(x+1,12,"ORDER QUEUE",gold);right(w-2,12,s.open.." / 8",ink)
+        local step=math.floor((w-x-1)/8)
+        for i=1,8 do
+          box(x+1+(i-1)*step,14,step-1,2,i<=s.review and red or i<=s.review+s.ready and mint or i<=s.open and gold or rail)
+        end
+        for i,v in ipairs({{"In progress",s.open-s.ready-s.review,gold},{"Ready to collect",s.ready,mint},{"For review",s.review,s.review>0 and red or dim}}) do
+          put(x+1,15+i*2,v[1],dim);right(w-2,15+i*2,tostring(v[2]),v[3])
+        end
+        box(2,23,split-1,h-25,card)
+        put(3,23,"TOP PRODUCTS",mint);right(split-1,23,"COLLECTED LOTS",dim)
+        if #s.top==0 then
+          put(3,26,"Waiting for the first pickup",ink)
+          put(3,28,"Rankings update when orders are collected.",dim)
+        end
+        for i,v in ipairs(s.top) do
+          local y=23+i*2
+          put(3,y,v[1]:sub(1,19));bar(24,y,split-30,v[2],s.top[1][2],i==1 and mint or sky)
+          right(split-1,y,compact(v[2]))
+        end
+        box(x,23,w-x,5,card)
+        put(x+1,23,"CATALOG",sky);right(w-2,23,s.products.." SKUs",dim)
+        bar(x+1,25,w-x-2,s.products-s.low,s.products,sky)
+        put(x+1,27,(s.products-s.low).." available",ink);right(w-2,27,s.low.." out",s.low>0 and gold or dim)
+        box(x,29,w-x,h-31,card)
+        put(x+1,29,"PRODUCTION",mint);right(w-2,29,s.auto and "AUTO" or "STAFF",dim)
+        put(x+1,31,s.making=="-" and "Idle" or s.making:sub(1,w-x-2),s.making=="-" and dim or mint)
+        put(x+1,33,compact(s.made).." units made",ink)
+      else
       box(2,9,split-1,7,card);box(x,9,w-x,7,card)
       put(3,9,"STOCK LEVEL",aqua);right(split-1,9,"UNITS",dim)
       chart(3,10,split-3,5,"units",aqua)
@@ -496,6 +533,7 @@ local function display(target)
       put(x+1,17,"PRODUCTION",mint);right(w-2,17,s.auto and "AUTO" or "STAFF",dim)
       put(x+1,19,s.making=="-" and "Idle" or s.making:sub(1,w-x-2),s.making=="-" and dim or mint)
       put(x+1,21,compact(s.made).." units made",ink)
+      end
     else
       detail(3,"Stock / "..s.bins.." bins",s.units.." units",aqua)
       detail(4,"Products",s.products.." listed  /  "..s.low.." out")
@@ -516,8 +554,8 @@ local function display(target)
     elseif wall then
       local third=math.floor(w/3)
       for i,v in ipairs({"1 Overview","2 Stock","3 Trends"}) do
-        local x=1+(i-1)*third;box(x,h,i==3 and w-x+1 or third,1,i==mode and aqua or rail)
-        put(x+1,h,v:sub(1,math.max(0,third-1)),i==mode and base or ink)
+        local x=1+(i-1)*third;box(x,wide and h-1 or h,i==3 and w-x+1 or third,wide and 2 or 1,i==mode and aqua or rail)
+        put(wide and x+math.floor((third-#v)/2) or x+1,h,v:sub(1,math.max(0,third-1)),i==mode and base or ink)
       end
     else
       box(1,h,w,1,rail);put(2,h,"[ ] Pages   R Refresh   Q Exit   /   6s sync",ink)
@@ -622,7 +660,7 @@ local function prepare(d)
       elseif e=="char" or e=="monitor_touch" or e=="mouse_click" then
         if e=="monitor_touch" and mon then
           local w,h=mon.getSize()
-          if p==h then k=tostring(math.min(3,math.floor((m-1)/math.max(1,math.floor(w/3)))+1))
+          if p==h or w>=85 and h>=36 and p==h-1 then k=tostring(math.min(3,math.floor((m-1)/math.max(1,math.floor(w/3)))+1))
           elseif mode==2 and p>=h-3 then k=m<w/2 and "[" or "]"
           else k="" end
         elseif e=="mouse_click" then
@@ -1131,7 +1169,7 @@ local function updates()
       band(H-2,"Last six activations",gray)
     else
       header("Release notes","Glorp OS 2."..api.version)
-      for i,s in ipairs({"Glorper / Operations","Full height counters","Stock and trend charts","glorp display ID","1  Live overview","2  Stock by page","3  Collection trends","[ ]  Browse pages","Q  Close display","glorp display off"}) do band(4+i,s,ink,paper) end
+      for i,s in ipairs({"Glorper / Operations","5 x 3 wall layout","Large counters","Live pickup rankings","glorp display ID","1  Live overview","2  Stock by page","3  Collection trends","[ ]  Browse pages","Q  Close display","glorp display off"}) do band(4+i,s,ink,paper) end
     end
     back()
     local k=action(map)

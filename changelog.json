@@ -1,5 +1,22 @@
 [
   {
+    "version": "2.9",
+    "notes": "Adds a 5 x 3 operations wall with double-size counters, stock history, pickup rankings and a wider touch bar. Smaller monitors keep their compact view.",
+    "highlights": [
+      "Glorper / Operations",
+      "5 x 3 wall layout",
+      "Large counters",
+      "Live pickup rankings",
+      "glorp display ID",
+      "1  Live overview",
+      "2  Stock by page",
+      "3  Collection trends",
+      "[ ]  Browse pages",
+      "Q  Close display",
+      "glorp display off"
+    ]
+  },
+  {
     "version": "2.8",
     "notes": "Fixes clipped numbers and trend lines on Glorper Operations walls. Run glorp display ID on an office computer with a monitor and modem.",
     "highlights": [
