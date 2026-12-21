@@ -1,5 +1,5 @@
-0f8a48a7a8b6d4dfcafbe6064b2911186700dff72ba233b24a3dbb2487c59eafde04622b6e67d3315f69da21b75521268ecdb69144b70cd426fa8ccee2e08785980611c73a8d1945af01f17c8201e6274c4e69aa731a3b55d785bf402df8abf367fb64189648278e3ceb6fef13a1fff82fcd7d168082483605668fdc10d76e0c677ced40f2635e356270425c6d2635a76587887c0241b87b2d9253de588e5d78850fb279a17a7cf8d53f15517a434328f6ad6fcbf031ed69ab6e2f6ef887c490a52c7b194fa6fc988af67721596143fb10f906bc39e7965e690e89e0a983964f37a8f068c812235871011d3123f95b4fa6912771f141dab61e79e00a86dfa4ea
-GLORP2 os 7
+b6abf2ebe016265e35af36f91708f6f970ee00d8d67e623cefbc5dde2dbcde8f049d35f5237111db2a866c6b44010b0a195e0363fa6d16dcaa87cc981be9593f447e494c2e29c33e5858b5df08a60c7685127cb459afe2b55775eef3d9d38aa207c1dcdfc88d6bf8f5cf1b3ffb13eebff5e435fa4733d1fe58a95bbb23f02447697dee9891a01569f6a230a28af3f34f6c3903994279fae35e2a8417e93f8d400d8c8ebaf12ea1da89a8027d29b3247f161ccfefd76b37f3722425a8cbebcbc3efd2b018ecedf3a15b78deed1e43cd3fd49bc0c3fa8952ea30efb768f16dad542cb36bd3f3d0691f036de83c81ecbc8ea381fec091208a85b9fff589c4a08d48
+GLORP2 os 8
 local api,cmd,name,extra=...
 local c=colors
 local W,H=term.getSize()
@@ -385,8 +385,8 @@ local function display(target)
       for j=0,height-1 do for i=0,width-1 do
         local q=0
         for bit=0,5 do if test(2*i+bit%2,3*j+math.floor(bit/2)) then q=q+2^bit end end
-        if q>=32 then put(x+i,y,string.char(191-q),bg,fg)
-        else put(x+i,y,string.char(128+q),fg,bg) end
+        if q>=32 then put(x+i,y+j,string.char(191-q),bg,fg)
+        else put(x+i,y+j,string.char(128+q),fg,bg) end
       end end
     end
     local function numeral(x,y,n,col)
@@ -1130,7 +1130,7 @@ local function updates()
       band(H-2,"Last six activations",gray)
     else
       header("Release notes","Glorp OS 2."..api.version)
-      for i,s in ipairs({"Glorper / Operations","glorp display ID","1  Live overview","2  Stock by page","3  Collection trends","[ ]  Browse pages","R  Refresh","Q  Close display","glorp display off"}) do band(4+i,s,ink,paper) end
+      for i,s in ipairs({"Glorper / Operations","Full height counters","Stock and trend charts","glorp display ID","1  Live overview","2  Stock by page","3  Collection trends","[ ]  Browse pages","Q  Close display","glorp display off"}) do band(4+i,s,ink,paper) end
     end
     back()
     local k=action(map)

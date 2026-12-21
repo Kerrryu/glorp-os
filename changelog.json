@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.8",
+    "notes": "Fixes clipped numbers and trend lines on Glorper Operations walls. Run glorp display ID on an office computer with a monitor and modem.",
+    "highlights": [
+      "Glorper / Operations",
+      "Full height counters",
+      "Stock and trend charts",
+      "glorp display ID",
+      "1  Live overview",
+      "2  Stock by page",
+      "3  Collection trends",
+      "[ ]  Browse pages",
+      "Q  Close display",
+      "glorp display off"
+    ]
+  },
+  {
     "version": "2.7",
     "notes": "Run glorp display ID on a dedicated office computer for a live Glorper wall. Touch the tabs to browse stock, track collections and watch ten minutes of sampled trends. Use glorp display off to disable display startup.",
     "highlights": [

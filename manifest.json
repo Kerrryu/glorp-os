@@ -1,11 +1,11 @@
 {
-  "version": "2.7",
+  "version": "2.8",
   "channel": "stable",
   "url": "https://raw.githubusercontent.com/Kerrryu/glorp-os/main/glorp.release",
   "sha256": {
-    "glorp.release": "cfcc7256f430e27a53d16db1a45e903fbe21514a61d421864d18c6f3e1250b90",
-    "glorp.lua": "3dd6265766e62e58e84d13bc55a604fd7acab406ef03ccf39f3eedd998836251",
-    "Glorp-OS-26.1.2.zip": "3885132ee4ca86d7c342a4ce6beaadb53769b3a21fc1ceaecda4a63e4a2c1d1c"
+    "glorp.release": "0ca7a38bee9aa6f1a6392a746b36c09e886627e83153dd2c278ffd7fdb2e13fb",
+    "glorp.lua": "690022be3d0373ab451702f41c17c31da3d4f41b96afa1f638c75d141498db12",
+    "Glorp-OS-26.1.2.zip": "e1927372fbbd1e8af8b2e365ebd0fdf9ae6c2accd47422cc7a3957c416c2d407"
   },
   "apps": [
     "shop",

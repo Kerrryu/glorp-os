@@ -1,4 +1,4 @@
-# Glorp OS 2.7
+# Glorp OS 2.8
 
 A launcher and app catalog for CC: Tweaked computers and pockets. Glorp checks for signed public releases over HTTPS. Installed apps keep working when the update service is unreachable.
 
@@ -47,9 +47,9 @@ Connect an advanced monitor and a modem to a dedicated desktop. From the shell, 
 
 ## Updates
 
-Run glorp display ID on a dedicated office computer for a live Glorper wall. Touch the tabs to browse stock, track collections and watch ten minutes of sampled trends. Use glorp display off to disable display startup.
+Fixes clipped numbers and trend lines on Glorper Operations walls. Run glorp display ID on an office computer with a monitor and modem.
 
-**Already on 2.3 or newer?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.7 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts with the first run of version 2.4 or later.
+**Already on 2.3 or newer?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.8 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts with the first run of version 2.4 or later.
 
 A running 2.2 hub can import [glorp.release](https://raw.githubusercontent.com/Kerrryu/glorp-os/main/glorp.release) with **U**. Clients need to reach that hub once. Refresh the server data pack too so new computers start with HTTPS.
 
