@@ -1,5 +1,20 @@
 [
   {
+    "version": "2.7",
+    "notes": "Run glorp display ID on a dedicated office computer for a live Glorper wall. Touch the tabs to browse stock, track collections and watch ten minutes of sampled trends. Use glorp display off to disable display startup.",
+    "highlights": [
+      "Glorper / Operations",
+      "glorp display ID",
+      "1  Live overview",
+      "2  Stock by page",
+      "3  Collection trends",
+      "[ ]  Browse pages",
+      "R  Refresh",
+      "Q  Close display",
+      "glorp display off"
+    ]
+  },
+  {
     "version": "2.6",
     "notes": "Glorper now discovers live warehouse catalogs. Search the shelves, choose pickup or a paired Prime destination, and track production and collection. Existing staffed counters still work.",
     "highlights": [

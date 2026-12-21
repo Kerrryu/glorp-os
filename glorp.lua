@@ -1,6 +1,6 @@
 -- Glorp 2. Stable verifier and local recovery. No raw code from modems or HTTP.
-local seed=[========[27043cd4f900091f8f1c89f25bcc41793bf5c1e1311d6f00b46db5ce052a587148c17bf308a108cbc0f258b64cda5bdda743eceb0a257fe20cef1b83343e594579b65ab58f1219c13e3ec0bb43244c7efb12a67163b33470d42d8b12776fb151c850d51fef93363d7be2eafeee57af6c059a32d5b5e9e496c85116f9590c4ac4b3a5b122fef15219dd46c74b533399cc64b2c1e9b30b37eb91739752fb0a4bd9e429545ecdf4aebb14aeb9a2fea01446d8bd74dfea7f84fa893eae85b6f46b1ee6b17a341efdabec6309fb4dd9996b743a6931c11e3762542d1b3d78719b425e6e1b825488a7105b18703c376fd86caeb3052bf69c10fb2521c9db408a74a4ec
-GLORP2 os 6
+local seed=[========[0f8a48a7a8b6d4dfcafbe6064b2911186700dff72ba233b24a3dbb2487c59eafde04622b6e67d3315f69da21b75521268ecdb69144b70cd426fa8ccee2e08785980611c73a8d1945af01f17c8201e6274c4e69aa731a3b55d785bf402df8abf367fb64189648278e3ceb6fef13a1fff82fcd7d168082483605668fdc10d76e0c677ced40f2635e356270425c6d2635a76587887c0241b87b2d9253de588e5d78850fb279a17a7cf8d53f15517a434328f6ad6fcbf031ed69ab6e2f6ef887c490a52c7b194fa6fc988af67721596143fb10f906bc39e7965e690e89e0a983964f37a8f068c812235871011d3123f95b4fa6912771f141dab61e79e00a86dfa4ea
+GLORP2 os 7
 local api,cmd,name,extra=...
 local c=colors
 local W,H=term.getSize()
@@ -323,6 +323,327 @@ local function market(id,first)
       end
     end
   end
+end
+
+-- Public read-only viewer. No controls for orders, no operator bundle.
+local function display(target)
+  local key="ops-screen"
+  if target=="off" then api.write(key,"");return "Display startup off" end
+  local id=tonumber(target)
+  assert(id and id>=0 and id<=2147483647 and id%1==0 and id~=os.getComputerID(),"glorp display <warehouse ID>")
+  local protocol="glorper.pickup.1"
+  local mode,page=1,1
+  local mon,previousScale,prior,frames=nil,nil,{},{}
+  local stats,shelf,last,stale,history=nil,nil,nil,false,{}
+  local palette={0xF0F7FF,0xFFB454,0xC59BFF,0x59BDFF,0xFFDB72,0x48E4A4,0xFF8BB8,0x27445C,
+    0x9BB4C8,0x32E0DE,0x8975FA,0x2678F4,0x203850,0x123E39,0xFF627B,0x081424}
+  local ink,base,card,dim,rail,mint,aqua,sky,gold,red="0","f","c","8","7","5","9","3","4","e"
+  local function safe(s,n)return type(s)=="string" and #s<=n and not s:find("%c") end
+  local function number(n)return type(n)=="number" and n>=0 and n<1e10 and n%1==0 end
+  local function good(s)
+    if type(s)~="table" or type(s.auto)~="boolean" or not safe(s.making,104) then return end
+    for _,k in ipairs({"units","slots","bins","products","low","open","ready","review","total","done","made"}) do
+      if not number(s[k]) then return end
+    end
+    if s.low>s.products or s.open>8 or s.ready+s.review>s.open or s.done>s.total or type(s.top)~="table" or #s.top>5 then return end
+    for i,row in ipairs(s.top) do
+      if i>5 or type(row)~="table" or not safe(row[1],40) or not number(row[2]) then return end
+    end
+    return s
+  end
+  local function sample(s)
+    local t=math.floor(os.epoch("utc")/20000)
+    for k in pairs(history) do if k<t-29 or k>t then history[k]=nil end end
+    history[t]={units=s.units,made=s.made,done=s.done}
+  end
+  local function compact(n)
+    if n<10000 then return tostring(n) end
+    return n<1000000 and math.floor(n/1000).."k" or n<1000000000 and math.floor(n/1000000).."m" or math.floor(n/1000000000).."b"
+  end
+  -- Blit the changed rows only. Each advanced monitor character holds 2 x 3 subpixels.
+  local glyphs={
+    ["0"]="0e11131119110e",["1"]="040c040404040e",["2"]="0e11010204081f",
+    ["3"]="1e01010e01011e",["4"]="02060a121f0202",["5"]="1f10101e01011e",
+    ["6"]="0e10101e11110e",["7"]="1f010204080808",["8"]="0e11110e11110e",["9"]="0e11110f01010e",
+    k="101011121c1211",m="00001a15151515",b="10101e1111111e"}
+  local function draw(d,wall)
+    local w,h=d.getSize()
+    local big=wall and w>=54 and h>=23
+    local a,f,b={},{},{}
+    for y=1,h do a[y]=(" "):rep(w);f[y]=ink:rep(w);b[y]=base:rep(w) end
+    local function splice(s,x,v)return s:sub(1,x-1)..v..s:sub(x+#v) end
+    local function put(x,y,s,col,bg)
+      if x<1 or x>w or y<1 or y>h then return end
+      s=tostring(s):sub(1,w-x+1)
+      a[y]=splice(a[y],x,s);f[y]=splice(f[y],x,(col or ink):rep(#s))
+      if bg then b[y]=splice(b[y],x,bg:rep(#s)) end
+    end
+    local function box(x,y,n,r,color)
+      for j=y,y+r-1 do put(x,j,(" "):rep(n),ink,color) end
+    end
+    local function right(x,y,s,col,bg)put(x-#s+1,y,s,col,bg)end
+    local function pixels(x,y,width,height,test,fg,bg)
+      for j=0,height-1 do for i=0,width-1 do
+        local q=0
+        for bit=0,5 do if test(2*i+bit%2,3*j+math.floor(bit/2)) then q=q+2^bit end end
+        if q>=32 then put(x+i,y,string.char(191-q),bg,fg)
+        else put(x+i,y,string.char(128+q),fg,bg) end
+      end end
+    end
+    local function numeral(x,y,n,col)
+      local s=compact(n)
+      pixels(x,y,#s*3,3,function(u,v)
+        if v==0 or v>7 or u%6==5 then return false end
+        local i=math.floor(u/6)+1
+        local bits=tonumber(glyphs[s:sub(i,i)]:sub(v*2-1,v*2),16)
+        return math.floor(bits/2^(4-u%6))%2==1
+      end,col,card)
+    end
+    local function bar(x,y,n,value,maxi,col)
+      local full=math.min(n,math.max(value>0 and 1 or 0,math.floor(n*value/math.max(1,maxi)+0.5)))
+      box(x,y,n,1,rail);box(x,y,full,1,col)
+    end
+    local function chart(x,y,n,rows,k,col)
+      local t=math.floor(os.epoch("utc")/20000)
+      local lo,hi,first,finish
+      for j=t-29,t do
+        local v=history[j] and history[j][k]
+        if v then lo=math.min(lo or v,v);hi=math.max(hi or v,v);first=first or v;finish=v end
+      end
+      if not first then return end
+      local function level(u)
+        local rec=history[t-29+math.floor(30*u/(2*n))]
+        if not rec then return end
+        return 3*rows-2-math.floor((3*rows-3)*(hi==lo and 0.4 or (rec[k]-lo)/(hi-lo))+0.5)
+      end
+      pixels(x,y,n,rows,function(u,v)
+        local l=level(u)
+        if not l then return false end
+        local prev=level(math.max(0,u-1)) or l
+        return v>=math.min(l,prev) and v<=math.max(l,prev) or v>l and (v+u)%5==0
+      end,col,card)
+      put(x,y+rows,"-10m",dim);right(x+n-1,y+rows,"now",dim)
+      local delta=finish-first
+      put(x+math.floor(n/2)-3,y+rows,(delta>=0 and "+" or "")..delta,col)
+    end
+    local s=stats
+    local live=not s and (stale and "OFFLINE" or "LINKING") or stale and "STALE" or "LIVE"
+    local accent=stale and red or mint
+    box(1,1,w,1,card)
+    put(2,1,"///",aqua);put(6,1,"GLORPER",ink)
+    if w>=40 then put(15,1,wall and "OPERATIONS" or "DESK CONTROL",dim) end
+    right(w-11,1,"#"..id,sky)
+    right(w-1,1," "..live.." ",base,accent)
+    local function detail(y,k,v,col)
+      put(2,y,k,dim);right(w-1,y,tostring(v),col or ink)
+    end
+    if not s then
+      put(2,4,stale and "Warehouse unavailable" or "Connecting to warehouse",stale and red or sky)
+      put(2,6,"Waiting for a fresh reply",dim)
+      put(2,8,"Check the modem and warehouse PC.",dim)
+    elseif w<43 or h<18 then
+      detail(3,"Units",s.units,aqua);detail(4,"Orders",s.open);detail(5,"Ready",s.ready,mint)
+      detail(6,"Review",s.review,red);detail(7,"Done",s.done);detail(8,"Made",s.made)
+    elseif wall and mode==2 then
+      put(2,3,"WAREHOUSE STOCK",aqua)
+      if shelf then
+        right(w-1,3,"PAGE "..shelf.page.." / "..shelf.pages,sky)
+        put(2,5,"PRODUCT",dim);right(w-17,5,"LOT",dim);right(w-10,5,"UNITS",dim);right(w-2,5,"FREE",dim)
+        for i,v in ipairs(shelf.rows) do
+          local y=6+(i-1)*(h>=22 and 2 or 1)
+          box(2,y,w-2,1,card)
+          put(3,y,v.title:sub(1,w-24),ink);right(w-17,y,tostring(v.n),dim)
+          right(w-10,y,compact(v.count),aqua)
+          right(w-2,y,v.make and "MAKE" or compact(v.lots),v.lots>0 and mint or gold)
+        end
+      else put(2,7,"Reading shelves...",dim) end
+      put(2,h-2,"<  PREV",sky);right(w-1,h-2,"NEXT  >",sky)
+    elseif wall and mode==3 then
+      put(2,3,"TOP PRODUCTS  /  COLLECTED LOTS",aqua)
+      if #s.top==0 then put(2,5,"No collections yet",dim) end
+      for i,v in ipairs(s.top) do
+        put(2,4+i,v[1]:sub(1,17));bar(21,4+i,w-29,v[2],s.top[1][2],i==1 and mint or sky)
+        right(w-1,4+i,compact(v[2]))
+      end
+      local n=math.floor((w-3)/2)
+      box(2,11,n,h-12,card);box(n+3,11,n,h-12,card)
+      put(3,12,"COLLECTED",mint);put(n+4,12,"MADE",gold)
+      chart(3,13,n-2,h-16,"done",mint);chart(n+4,13,n-2,h-16,"made",gold)
+    elseif big then
+      local n=math.floor((w-4)/3)
+      local function cardAt(i,label,value,note,col)
+        local x=2+i*(n+1)
+        box(x,3,n,5,card);put(x+1,3,label,col)
+        numeral(x+1,4,value,ink);put(x+1,7,note:sub(1,n-1),dim)
+      end
+      cardAt(0,"IN STOCK",s.units,s.bins.." bins",aqua)
+      cardAt(1,"OPEN ORDERS",s.open,s.ready.." ready",gold)
+      cardAt(2,"COLLECTED",s.done,s.total.." placed",mint)
+      local split=math.floor(w*0.59)
+      local x=split+2
+      box(2,9,split-1,7,card);box(x,9,w-x,7,card)
+      put(3,9,"STOCK LEVEL",aqua);right(split-1,9,"UNITS",dim)
+      chart(3,10,split-3,5,"units",aqua)
+      put(x+1,9,"ORDER QUEUE",gold);right(w-2,9,s.open.."/8",ink)
+      for i=1,8 do box(x+1+(i-1)*2,11,1,1,i<=s.review and red or i<=s.review+s.ready and mint or i<=s.open and gold or rail) end
+      for i,v in ipairs({{"In progress",s.open-s.ready-s.review,gold},{"To collect",s.ready,mint},{"Review",s.review,s.review>0 and red or dim}}) do
+        put(x+1,12+i,v[1],dim);right(w-2,12+i,tostring(v[2]),v[3])
+      end
+      box(2,17,split-1,h-18,card);box(x,17,w-x,h-18,card)
+      put(3,17,"CATALOG",sky);right(split-1,17,s.products.." SKUs",dim)
+      bar(3,19,split-3,s.products-s.low,s.products,sky)
+      put(3,21,(s.products-s.low).." available",ink);right(split-1,21,s.low.." out",s.low>0 and gold or dim)
+      put(x+1,17,"PRODUCTION",mint);right(w-2,17,s.auto and "AUTO" or "STAFF",dim)
+      put(x+1,19,s.making=="-" and "Idle" or s.making:sub(1,w-x-2),s.making=="-" and dim or mint)
+      put(x+1,21,compact(s.made).." units made",ink)
+    else
+      detail(3,"Stock / "..s.bins.." bins",s.units.." units",aqua)
+      detail(4,"Products",s.products.." listed  /  "..s.low.." out")
+      detail(5,"Orders",s.done.." collected  /  "..s.total.." total",mint)
+      detail(6,"Queue",s.open.." open  /  "..s.ready.." ready",gold)
+      detail(7,"Review",s.review,s.review>0 and red or dim)
+      detail(8,"Production",s.made.." made  /  "..(s.making=="-" and "idle" or s.making:sub(1,18)))
+      put(2,10,"TOP PRODUCTS    /    COLLECTED LOTS",sky)
+      if #s.top==0 then put(2,12,"Waiting for first collection",dim) end
+      for i,v in ipairs(s.top) do
+        put(2,i+10,v[1]:sub(1,17));bar(21,i+10,w-29,v[2],s.top[1][2],i==1 and mint or sky)
+        right(w-1,i+10,compact(v[2]))
+      end
+      if not wall then put(2,h-2,mon and "Wall   1 Overview   2 Stock   3 Trends" or "Waiting for monitor",sky) end
+    end
+    if stale then
+      box(1,h,w,1,red);put(2,h,last and ("Last update "..math.floor((os.epoch("utc")-last)/1000).."s ago / reconnecting") or "Retrying link...",base)
+    elseif wall then
+      local third=math.floor(w/3)
+      for i,v in ipairs({"1 Overview","2 Stock","3 Trends"}) do
+        local x=1+(i-1)*third;box(x,h,i==3 and w-x+1 or third,1,i==mode and aqua or rail)
+        put(x+1,h,v:sub(1,math.max(0,third-1)),i==mode and base or ink)
+      end
+    else
+      box(1,h,w,1,rail);put(2,h,"[ ] Pages   R Refresh   Q Exit   /   6s sync",ink)
+    end
+    local old=frames[d] or {}
+    for y=1,h do
+      local code=a[y]..f[y]..b[y]
+      if old[y]~=code then d.setCursorPos(1,y);d.blit(a[y],f[y],b[y]);old[y]=code end
+    end
+    frames[d]=old
+  end
+local function prepare(d)
+    local saved={}
+    prior[d]=saved
+    d.setCursorBlink(false)
+    if d.isColor() and d.getPaletteColor and d.setPaletteColor then
+      for i,tint in ipairs(palette) do
+        local k=2^(i-1)
+        saved[k]={d.getPaletteColor(k)}
+        d.setPaletteColor(k,tint)
+      end
+    end
+  end
+  local function release(d)
+    if not d then return end
+    pcall(function()
+      for k,v in pairs(prior[d] or {}) do d.setPaletteColor(k,table.unpack(v)) end
+      d.setBackgroundColor(colors.black);d.setTextColor(colors.white);d.clear();d.setCursorPos(1,1)
+      if d==mon and previousScale then d.setTextScale(previousScale) end
+    end)
+    prior[d]=nil;frames[d]=nil
+  end
+  local function render()
+    if not mon then
+      local found=peripheral.find("monitor")
+      if found then
+        local ok=pcall(function()
+          previousScale=found.getTextScale()
+          if previousScale~=0.5 then found.setTextScale(0.5) end
+          prepare(found)
+        end)
+        if ok then mon=found end
+      end
+    end
+    if mon and not pcall(draw,mon,true) then
+      frames[mon]=nil;prior[mon]=nil;mon=nil
+    end
+    draw(term,false)
+  end
+  local function run()
+    prepare(term)
+    local poll,fetch,timeout,tag,kind
+    local function cancel(t)if t then os.cancelTimer(t) end end
+    local function query(op)
+      cancel(timeout)
+      tag=tostring(math.random(100000,999999))..tostring(math.random(100000,999999))
+      kind=op
+      timeout=os.startTimer(4)
+      if network() then rednet.send(id,{op=op,tag=tag,page=page},protocol) end
+    end
+    local function refresh()
+      cancel(poll);cancel(fetch);fetch=nil
+      query("stats")
+      poll=os.startTimer(6)
+    end
+    local function browse(n)
+      mode=2;page=math.max(1,n);shelf=nil
+      cancel(fetch);fetch=os.startTimer(0.35)
+    end
+    render();refresh()
+    while true do
+      local e,k,m,p=os.pullEvent()
+      local change=true
+      if e=="rednet_message" and k==id and p==protocol..".reply" and type(m)=="table" and tag and m.tag==tag then
+        cancel(timeout);timeout=nil;tag=nil
+        if kind=="stats" then
+          local s=m.online==true and good(m.stats)
+          stale=not s
+          if s then
+            stats=s;last=os.epoch("utc");sample(s)
+            if mode==2 then cancel(fetch);fetch=os.startTimer(0.35) end
+          end
+        elseif kind=="view" then
+          local r=cleanPage(m)
+          if r and r.online and r.page<=r.pages then
+            shelf={rows=r.rows,page=r.page,pages=r.pages};page=r.page
+          else shelf=nil;stale=true end
+        end
+      elseif e=="timer" and k==timeout then
+        tag=nil;timeout=nil;stale=true
+        if kind=="view" then shelf=nil end
+      elseif e=="timer" and k==poll then refresh();change=false
+      elseif e=="timer" and k==fetch then
+        fetch=nil
+        if mode==2 then
+          if tag then fetch=os.startTimer(0.35) else query("view") end
+          cancel(poll);poll=os.startTimer(6)
+        end
+        change=false
+      elseif e=="monitor_resize" or e=="term_resize" or e=="peripheral" or e=="peripheral_detach" then
+        frames={}
+      elseif e=="char" or e=="monitor_touch" or e=="mouse_click" then
+        if e=="monitor_touch" and mon then
+          local w,h=mon.getSize()
+          if p==h then k=tostring(math.min(3,math.floor((m-1)/math.max(1,math.floor(w/3)))+1))
+          elseif mode==2 and p>=h-3 then k=m<w/2 and "[" or "]"
+          else k="" end
+        elseif e=="mouse_click" then
+          local w,h=term.getSize()
+          k=p==h-2 and (m<21 and "1" or m<31 and "2" or "3") or ""
+        end
+        if k=="q" then cancel(poll);cancel(timeout);cancel(fetch);return
+        elseif k=="r" then refresh()
+        elseif k=="2" then browse(page)
+        elseif k=="1" or k=="3" then mode=tonumber(k)
+        elseif mode==2 and (k=="[" or k=="]") then browse(page+(k=="[" and -1 or 1)) end
+      else change=false end
+      if change then render() end
+    end
+  end
+  api.write(key,tostring(id))
+  local ok,why=pcall(run)
+  release(mon);release(term)
+  if not ok then error(why,0) end
+  return "Display closed / glorp display off to disable startup"
+
 end
 
 local pickupProtocol="glorper.pickup.1"
@@ -810,7 +1131,7 @@ local function updates()
       band(H-2,"Last six activations",gray)
     else
       header("Release notes","Glorp OS 2."..api.version)
-      for i,s in ipairs({"Glorper / Warehouse","C  Connect by PC ID","/  Search stock","[ ] Browse shelves","1-7  Choose a lot","P  Pickup or Prime","Y  Confirm order","R  Refresh order","","Staff tools separate"}) do band(4+i,s,ink,paper) end
+      for i,s in ipairs({"Glorper / Operations","glorp display ID","1  Live overview","2  Stock by page","3  Collection trends","[ ]  Browse pages","R  Refresh","Q  Close display","glorp display off"}) do band(4+i,s,ink,paper) end
     end
     back()
     local k=action(map)
@@ -1021,6 +1342,8 @@ local function home(only)
   end
 end
 local function dispatch()
+  if cmd=="display" then return display(name or api.read("ops-screen")) end
+  if cmd=="home" and tonumber(api.read("ops-screen")) then return display(api.read("ops-screen")) end
   if cmd=="run" and name=="menu" then cmd="home" end
   if not cmd or cmd=="catalog" or cmd=="home" or cmd=="installed" then return home(cmd=="installed") end
   if cmd=="list" then for _,a in ipairs(apps) do print(a.id.." / "..a.title) end;return end

@@ -1,4 +1,4 @@
-# Glorp OS 2.6
+# Glorp OS 2.7
 
 A launcher and app catalog for CC: Tweaked computers and pockets. Glorp checks for signed public releases over HTTPS. Installed apps keep working when the update service is unreachable.
 
@@ -41,11 +41,15 @@ glorp
 
 The desk accepts up to eight active requests with one per computer. Device IDs and Rednet messages are unverified. The desk requires a separate operator package, local approval and physical access controls. No funds are charged. Press **L** to use the original local shopping list. Lists, order status and notes are visible to anyone using that computer.
 
+## Warehouse display
+
+Connect an advanced monitor and a modem to a dedicated desktop. From the shell, use `glorp display ID` with the warehouse computer number. This read-only view uses stock and aggregate order counts. No staff enrollment is required. The monitor tabs and keys 1–3 select overview, inventory and trends. Use [ and ] to change stock pages. Ten minutes of chart data accumulate locally while the screen runs. Q closes the display. Run `glorp display off` to disable reopening on the next Glorp home launch. Existing custom startup files are left alone.
+
 ## Updates
 
-Glorper now discovers live warehouse catalogs. Search the shelves, choose pickup or a paired Prime destination, and track production and collection. Existing staffed counters still work.
+Run glorp display ID on a dedicated office computer for a live Glorper wall. Touch the tabs to browse stock, track collections and watch ten minutes of sampled trends. Use glorp display off to disable display startup.
 
-**Already on 2.3 or newer?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.6 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts with the first run of version 2.4 or later.
+**Already on 2.3 or newer?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.7 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts with the first run of version 2.4 or later.
 
 A running 2.2 hub can import [glorp.release](https://raw.githubusercontent.com/Kerrryu/glorp-os/main/glorp.release) with **U**. Clients need to reach that hub once. Refresh the server data pack too so new computers start with HTTPS.
 
