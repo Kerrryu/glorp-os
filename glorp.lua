@@ -1,6 +1,6 @@
 -- Glorp 2. Stable verifier and local recovery. No raw code from modems or HTTP.
-local seed=[========[ad5a048cbebaada3f5c7c2597dc763deb226353390a25a9b4eb51aff979972e3ad480051f372f8cb6b1505b4479450366181b18cf690cfc61e1ceb66412dc5d65f999f8e92dec3ad8bbf3fafaa1fcd8d2bd1007f382ee127f58f2d716d67d1f15e446bbb127a1c013bddca1618abbf1db88870b85e9007f00f41e16447a8f5d575d1f84746e556d4bbece169d8407a37307834bc88fa1df2cd20b578bc7a4717e111fdf6f49067ef6f8c9653b42949377253f0d0f7d5421529f8a50e0f63d3ececb088617c1706193fa5f04246cb10bff60aa7136d6a2d9a558632de0b8832696c857b8a640565b1dd2019e1df44fda14c0a4ed90fd68b82ff6487d67fcbb8b6
-GLORP2 os 5
+local seed=[========[27043cd4f900091f8f1c89f25bcc41793bf5c1e1311d6f00b46db5ce052a587148c17bf308a108cbc0f258b64cda5bdda743eceb0a257fe20cef1b83343e594579b65ab58f1219c13e3ec0bb43244c7efb12a67163b33470d42d8b12776fb151c850d51fef93363d7be2eafeee57af6c059a32d5b5e9e496c85116f9590c4ac4b3a5b122fef15219dd46c74b533399cc64b2c1e9b30b37eb91739752fb0a4bd9e429545ecdf4aebb14aeb9a2fea01446d8bd74dfea7f84fa893eae85b6f46b1ee6b17a341efdabec6309fb4dd9996b743a6931c11e3762542d1b3d78719b425e6e1b825488a7105b18703c376fd86caeb3052bf69c10fb2521c9db408a74a4ec
+GLORP2 os 6
 local api,cmd,name,extra=...
 local c=colors
 local W,H=term.getSize()
@@ -65,6 +65,11 @@ local function authorize(candidate)
 end
 local channel="glorp.os.2"
 local function network()
+  -- Keep the stockroom cable for peripherals. Radio traffic goes over the top modem.
+  if peripheral.hasType("top","modem") then
+    if not rednet.isOpen("top") then rednet.open("top") end
+    return true
+  end
   for _,s in ipairs(peripheral.getNames()) do
     if peripheral.hasType(s,"modem") then
       if not rednet.isOpen(s) then rednet.open(s) end
@@ -216,6 +221,110 @@ local function shoppingList()
     end
   end
 end
+-- Page-sized replies keep the catalog usable on pockets and large networks.
+local function cleanPage(r)
+  local function num(n,max)return type(n)=="number" and n>=0 and n<=max and n%1==0 end
+  local function item(s)return type(s)=="string" and #s<=104 and s:match("^[%w_.-]+:[%w_./-]+$") end
+  if type(r)~="table" or r.market~=true or type(r.online)~="boolean" then return end
+  if not r.online then return {market=true,online=false} end
+  if type(r.rows)~="table" or #r.rows>7 or not num(r.page,100000) or not num(r.pages,100000) or
+     r.page<1 or r.page>r.pages or type(r.prime)~="boolean" or type(r.auto)~="boolean" then return end
+  for i,v in ipairs(r.rows) do
+    if i>7 or type(v)~="table" or not item(v.item) or type(v.title)~="string" or #v.title>40 or v.title:find("%c") or
+      not num(v.n,64) or v.n==0 or not num(v.lots,1e9) or not num(v.count,1e9) or type(v.make)~="boolean" then return end
+  end
+  local t=r.ticket
+  if t~=nil and (type(t)~="table" or not num(t.no,1e9) or not item(t.item) or not num(t.n,64) or
+    not ({Queued=true,Making=true,Review=true,Done=true,Ready=true,Declined=true})[t.state]) then return end
+  if r.error and (type(r.error)~="string" or #r.error>24 or r.error:find("%c")) then return end
+  return r
+end
+local function market(id,first)
+  local data,page,query,prime,choice,notice=first,1,"",false,nil,nil
+  local protocol="glorper.pickup.1"
+  local function fetchPage(row)
+    local tag=tostring(math.random(100000,999999))..tostring(math.random(100000,999999))
+    local m={op=row and "purchase" or "view",page=page,query=query,tag=tag}
+    if row then
+      m.key=tag;m.item=row.item;m.qty=row.n;m.make=row.make;m.mode=prime and "prime" or "pickup"
+    end
+    choice=nil;notice=nil;data=nil
+    header("Glorper   /   #"..id,row and "Placing order..." or "Refreshing shelves...")
+    if network() and rednet.send(id,m,protocol) then
+      local untilTime=os.clock()+5
+      for _=1,12 do
+        local wait=untilTime-os.clock()
+        if wait<=0 then break end
+        local pc,r=rednet.receive(protocol..".reply",wait)
+        if not pc then break end
+        if pc==id and type(r)=="table" and r.tag==tag then data=cleanPage(r);break end
+      end
+    end
+    if not data then notice=row and "Unconfirmed. R to check" or "Offline / R to retry"
+    elseif data.online then notice=data.error;page=data.page end
+  end
+  while true do
+    local ok=data and data.online
+    local t=ok and data.ticket
+    local active=t and t.state~="Done" and t.state~="Declined"
+    header("Glorper  /  #"..id.."  "..(prime and "PRIME" or "Pickup"))
+    if ok then
+      band(2,("[ %d/%d ]  %s"):format(page,data.pages,query~="" and query or (data.auto and "Auto" or "Staff")),blue)
+      band(3,small and "  Product       Lot Free" or "  Product                   Lot  Stock    Free",gray)
+      for i,v in ipairs(data.rows) do
+        local avail=v.make and "Make" or tostring(v.lots)
+        local s=small and ("%d %-14s %2d %4s"):format(i,v.title:sub(1,14),v.n,avail) or
+          ("%d %-24s %4d %6d %7s"):format(i,v.title:sub(1,24),v.n,v.count,avail)
+        band(3+i,s,v.lots>0 and ink or v.make and blue or gray,choice==v and c.lightBlue or paper)
+      end
+      if #data.rows==0 then band(6,"No matching items",gray) end
+    else band(5,"Warehouse offline",c.red) end
+    if choice then
+      band(11,(choice.make and "Make " or "Order ")..choice.n.." x "..choice.title,blue)
+      band(12,choice.item:gsub("^minecraft:",""),gray)
+      band(13,prime and "Deliver to paired home" or "Collect at warehouse")
+      band(14,"Y Confirm    N Cancel",paper,blue)
+    else
+      if t then
+        band(11,"#"..t.no.."  "..t.state.."  "..(t.prime and "Prime" or "Desk"),blue)
+        band(12,t.n.." x "..t.item:gsub("^minecraft:",""):gsub("_"," "))
+      end
+      local hint=t and ({Making="Manufacturing...",Queued=data.auto and "Waiting for dispatch" or "Waiting for staff",Ready=t.prime and "Collect at home" or "Collect at warehouse",Review="Contact staff",Done="Collected"})[t.state]
+      band(13,notice or hint or "1-7 Choose a product",notice and c.red or blue)
+      band(14,prime and "P  Switch to pickup" or ok and data.prime and "P  Deliver to home" or "Pickup at warehouse",ink,paper)
+      band(15,"[ Prev   ] Next  / Find",ink,paper)
+      band(16,"R Refresh    C Connect",ink,paper)
+      band(17,"L My shopping list",ink,paper)
+    end
+    band(H,"Q  Close",paper,blue)
+    local timer=not choice and os.startTimer(10)
+    local e,k,x,y
+    repeat e,k,x,y=os.pullEvent() until e=="char" or e=="mouse_click" or (timer and e=="timer" and k==timer)
+    if timer then os.cancelTimer(timer) end
+    if e=="timer" then fetchPage()
+    else
+      if e=="mouse_click" then
+        k=y==H and "q" or y==14 and (choice and (x<13 and "y" or "n") or "p") or
+          y==15 and (x<10 and "[" or x<18 and "]" or "/") or y==16 and (x<13 and "r" or "c") or
+          y==17 and "l" or y>=4 and y<=10 and tostring(y-3) or ""
+      end
+      if k=="q" then return
+      elseif choice then
+        if k=="y" then fetchPage(choice) elseif k=="n" then choice=nil end
+      elseif k=="c" then return "connect"
+      elseif k=="r" then fetchPage()
+      elseif k=="l" then shoppingList()
+      elseif k=="/" then query=prompt("Find products","Blank shows all"):sub(1,30);page=1;fetchPage()
+      elseif k=="[" or k=="]" then page=math.max(1,page+(k=="[" and -1 or 1));fetchPage()
+      elseif k=="p" and ok and (data.prime or prime) then prime=not prime
+      elseif ok and not active and data.rows[tonumber(k)] then
+        local row=data.rows[tonumber(k)]
+        if row.lots>0 or row.make then choice=row else notice="Sold out" end
+      end
+    end
+  end
+end
+
 local pickupProtocol="glorper.pickup.1"
 local function requestStore(id,sku,key)
   if not network() then return nil,"Attach a modem" end
@@ -229,6 +338,7 @@ local function requestStore(id,sku,key)
     local from,r=rednet.receive(pickupProtocol..".reply",wait)
     if not from then break end
     if from==id and type(r)=="table" and r.tag==tag then
+      if r.market then return cleanPage(r) end
       if type(r.online)~="boolean" then break end
       if r.online then
         if type(r.count)~="table" or type(r.lots)~="table" then break end
@@ -270,9 +380,13 @@ local function shop()
   end
   if id then refresh() end
   while true do
+    if stock and stock.market then
+      if market(id,stock)~="connect" then return end
+      id,stock,notice=nil,nil,"Press C to change desk"
+    end
     local active=stock and (stock.state=="Queued" or stock.state=="Ready" or stock.state=="Review")
     if not id then
-      header("Glorper  /  Pickup 01","Free staffed pickup")
+      header("Glorper  /  Connect","Pickup or warehouse")
       band(5,"C  Connect to Core",paper,blue)
       band(7,"L  My shopping list",ink,paper)
       band(10,"Use the desk PC's ID.",gray)
@@ -404,7 +518,8 @@ local function boot(id)
   local function line(p,n,v)
     return "-- Glorp managed boot v"..v..'\nshell.run("'..p..'", "run", "'..n..'")\n'
   end
-  assert(id=="menu" or id=="off" or id=="hub" or id=="glorper" or id=="core","Choose menu/off/hub/core/glorper")
+  assert(id=="menu" or id=="off" or id=="hub" or id=="glorper" or id=="core" or id=="warehouse" or id=="wall","Choose menu/off/hub/core/glorper/warehouse/wall")
+  if id=="warehouse" or id=="wall" then assert(getStaff().apps[id],"Update staff bundle") end
   if id=="core" then assert(getStaff().apps.core,"Update staff bundle") end
   if fs.exists(path) then
     local f=assert(fs.open(path,"rb"));local raw=f.readAll() or "";f.close()
@@ -438,9 +553,9 @@ local function staffApp(id,arg)
   assert(team and team.apps[id],"Unknown staff app")
   assert(id~="glorper" or (not pocket and not turtle),"Requires PC")
   clear()
-  if id=="core" then
+  if id=="core" or id=="warehouse" or id=="wall" then
     assert(not pocket and not turtle,"Requires PC")
-    return team.apps.core(api,authorize,network,arg)
+    return team.apps[id](api,authorize,network,arg,catalog)
   end
   if arg=="check" then team.apps[id](arg);return end
   local function idle()
@@ -466,6 +581,8 @@ local function admin()
       if not getStaff().apps.core then return "Update glorp.staff" end
       staffApp("core")
     end},
+    {"5","Warehouse",function()if not getStaff().apps.warehouse then return "Update glorp.staff" end;staffApp("warehouse")end},
+    {"6","Office dashboard",function()if not getStaff().apps.wall then return "Update glorp.staff" end;staffApp("wall")end},
     {"H","Serve updates",host},
     {"U","Import OS",function()return accept(importFile("os"))end},
     {"S","Source / "..(address()=="" and "modem" or "HTTPS"),function()
@@ -693,7 +810,7 @@ local function updates()
       band(H-2,"Last six activations",gray)
     else
       header("Release notes","Glorp OS 2."..api.version)
-      for i,s in ipairs({"Glorper / Pickup 01","C  Connect by Core ID","1-7  Choose a lot","Y  Send request","R  Refresh status","L  Local shopping list","","Both ends need modems.","Staff approve each lot.","Collect at the desk."}) do band(4+i,s,ink,paper) end
+      for i,s in ipairs({"Glorper / Warehouse","C  Connect by PC ID","/  Search stock","[ ] Browse shelves","1-7  Choose a lot","P  Pickup or Prime","Y  Confirm order","R  Refresh order","","Staff tools separate"}) do band(4+i,s,ink,paper) end
     end
     back()
     local k=action(map)

@@ -1,5 +1,21 @@
 [
   {
+    "version": "2.6",
+    "notes": "Glorper now discovers live warehouse catalogs. Search the shelves, choose pickup or a paired Prime destination, and track production and collection. Existing staffed counters still work.",
+    "highlights": [
+      "Glorper / Warehouse",
+      "C  Connect by PC ID",
+      "/  Search stock",
+      "[ ] Browse shelves",
+      "1-7  Choose a lot",
+      "P  Pickup or Prime",
+      "Y  Confirm order",
+      "R  Refresh order",
+      "",
+      "Staff tools separate"
+    ]
+  },
+  {
     "version": "2.5",
     "notes": "Glorper now connects to a staffed pickup desk. Check stock, request a free lot and track its status. The shopping list stays on your device.",
     "highlights": [

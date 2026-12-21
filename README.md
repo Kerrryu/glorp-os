@@ -1,4 +1,4 @@
-# Glorp OS 2.5
+# Glorp OS 2.6
 
 A launcher and app catalog for CC: Tweaked computers and pockets. Glorp checks for signed public releases over HTTPS. Installed apps keep working when the update service is unreachable.
 
@@ -43,9 +43,9 @@ The desk accepts up to eight active requests with one per computer. Device IDs a
 
 ## Updates
 
-Glorper now connects to a staffed pickup desk. Check stock, request a free lot and track its status. The shopping list stays on your device.
+Glorper now discovers live warehouse catalogs. Search the shelves, choose pickup or a paired Prime destination, and track production and collection. Existing staffed counters still work.
 
-**Already on 2.3 or 2.4?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.5 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts with the first run of version 2.4 or later.
+**Already on 2.3 or newer?** Press **U** on the home screen. **V** shows the running OS and the base loader separately. A 2.3 base can run 2.6 without a data pack replacement. The clock shows Minecraft time. Update history uses UTC and starts with the first run of version 2.4 or later.
 
 A running 2.2 hub can import [glorp.release](https://raw.githubusercontent.com/Kerrryu/glorp-os/main/glorp.release) with **U**. Clients need to reach that hub once. Refresh the server data pack too so new computers start with HTTPS.
 
